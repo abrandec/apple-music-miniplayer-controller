@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 set -e
 
 # ==============================================================================
@@ -91,7 +91,7 @@ fi
 echo "▶ Parsed Title: $PARSED_TITLE"
 
 cat > "$OUTPUT_SCRIPT" << HEADER_EOF
-#!/bin/bash
+#!/usr/bin/env bash
 # ==============================================================================
 # MUSIC.APP STEALTH LAUNCHER (Auto-Generated)
 # ==============================================================================
