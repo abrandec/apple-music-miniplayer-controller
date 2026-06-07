@@ -52,14 +52,9 @@ on run argv
         set shuffle enabled to false
         set song repeat to off
         
-        set useCache to "false"
-        try
-            set useCache to item 3 of argv
-        end try
-
         set forceReset to "false"
         try
-            set forceReset to item 4 of argv
+            set forceReset to item 3 of argv
         end try
 
         set playbackStarted to false
@@ -85,29 +80,34 @@ on run argv
                 play playlist parsedTitle
                 set playbackStarted to true
             on error
-                -- ULTRA-FAST CACHE LAYER: If Bash verified the cache, blindly play the stealth playlist!
-                if useCache is "true" then
-                    try
-                        play playlist "TempStealthPlaylist"
-                        set playbackStarted to true
-                    on error
-                        set useCache to "false" -- Playlist deleted or missing, fallback to generation
-                    end try
-                end if
+                -- CACHE OPTIMIZATION: If the stealth playlist exists from a previous run, check if it matches!
+                -- Because sequential hotkeys are intercepted by the Warm Execution block above, 
+                -- this is only evaluated on cold track switches, so the IPC overhead is negligible.
+                set queueNeeded to true
+                try
+                    if exists playlist "TempStealthPlaylist" then
+                        if (album of track 1 of playlist "TempStealthPlaylist" is parsedTitle) or (album of track 1 of playlist "TempStealthPlaylist" contains parsedTitle) then
+                            set queueNeeded to false
+                            play playlist "TempStealthPlaylist"
+                            set playbackStarted to true
+                        else
+                            delete playlist "TempStealthPlaylist"
+                        end if
+                    end if
+                end try
                 
                 if not playbackStarted then
                     try
-                        if exists playlist "TempStealthPlaylist" then
-                            delete playlist "TempStealthPlaylist"
+                        if queueNeeded then
+                            set tempPl to make new user playlist with properties {name:"TempStealthPlaylist"}
+                            try
+                                duplicate (every track whose album is parsedTitle) to tempPl
+                            on error
+                                duplicate (every track whose album contains parsedTitle) to tempPl
+                            end try
+                        else
+                            set tempPl to playlist "TempStealthPlaylist"
                         end if
-                        set tempPl to make new user playlist with properties {name:"TempStealthPlaylist"}
-                        
-                        try
-                            duplicate (every track whose album is parsedTitle) to tempPl
-                        on error
-                            -- Fallback: album contains
-                            duplicate (every track whose album contains parsedTitle) to tempPl
-                        end try
                         
                         if (count of tracks of tempPl) > 0 then
                             play tempPl
